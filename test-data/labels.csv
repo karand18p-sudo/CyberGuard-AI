@@ -1,0 +1,11 @@
+"sample_id","sample_type","source","label"
+"ISCX-URL-001","url_features","ISCX-URL-2016","benign"
+"ISCX-URL-002","url_features","ISCX-URL-2016","benign"
+"ISCX-URL-003","url_features","ISCX-URL-2016","benign"
+"ISCX-URL-004","url_features","ISCX-URL-2016","phishing"
+"ISCX-URL-005","url_features","ISCX-URL-2016","phishing"
+MAEJOR-EMAIL-001,email,MeAJOR,benign
+MAEJOR-EMAIL-002,email,MeAJOR,benign
+MAEJOR-EMAIL-003,email,MeAJOR,benign
+MAEJOR-EMAIL-004,email,MeAJOR,phishing
+MAEJOR-EMAIL-005,email,MeAJOR,phishing

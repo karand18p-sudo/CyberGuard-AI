@@ -26,3 +26,7 @@ uploads/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Private and downloaded datasets
+/test-data/emails/*.csv
+/test-data/urls/Phishing.csv
