@@ -9,3 +9,6 @@ from backend.app.models.recommendation import Recommendation
 from backend.app.models.audit_log import AuditLog
 from backend.app.models.scan import Scan
 from backend.app.models.api_usage import APIUsage
+
+from backend.app.models.virustotal_cache import VirusTotalCache
+from backend.app.models.safebrowsing_cache import SafeBrowsingCache
