@@ -1,0 +1,15 @@
+
+From: Weekly Updates <newsletter@updates.example>
+To: user@example.com
+Subject: Your weekly technology newsletter
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+
+<html>
+<body>
+<h2>Weekly Technology Updates</h2>
+<p>Here are this week's technology articles.</p>
+<p><a href="https://example.com/articles">Read the latest articles</a></p>
+<p>Thank you for subscribing.</p>
+</body>
+</html>

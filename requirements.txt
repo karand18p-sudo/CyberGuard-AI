@@ -8,3 +8,5 @@ sqlalchemy
 pytest
 httpx
 python-multipart
+
+beautifulsoup4

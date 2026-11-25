@@ -1,0 +1,10 @@
+From: PayPal Support <support@paypal.example>
+Reply-To: account-help@attacker.example
+To: user@example.com
+Subject: Payment verification required
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Your recent payment requires verification.
+Please review your account details using:
+https://paypal.example/account

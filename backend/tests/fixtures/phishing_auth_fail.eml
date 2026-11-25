@@ -1,0 +1,11 @@
+From: Security Team <alert@fake-bank.example>
+To: user@example.com
+Subject: Urgent: Verify your account immediately
+Authentication-Results: mail.example; spf=fail; dkim=fail; dmarc=fail
+Return-Path: <bounce@fake-bank.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+URGENT! Your account will be suspended.
+Verify your account immediately using this link:
+https://fake-bank.example/verify
