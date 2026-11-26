@@ -1,0 +1,127 @@
+
+from datetime import datetime, timezone
+
+from sqlalchemy.orm import Session
+
+from backend.app.graph.workflow import workflow
+from backend.app.models.agent_run import AgentRun
+from backend.app.models.investigation import Investigation
+
+
+def run_investigation_workflow(
+    db: Session,
+    investigation_id: int,
+    org_id: int,
+    investigation_type: str,
+    url: str | None = None,
+    raw_email: str | None = None,
+) -> dict:
+    """Execute a LangGraph investigation and track its execution."""
+
+    if investigation_type not in ("url", "email"):
+        raise ValueError("Unsupported investigation type.")
+
+    if investigation_type == "url" and not url:
+        raise ValueError("URL is required for URL analysis.")
+
+    if investigation_type == "email" and not raw_email:
+        raise ValueError("Raw email content is required for email analysis.")
+
+    investigation = (
+        db.query(Investigation)
+        .filter(
+            Investigation.id == investigation_id,
+            Investigation.org_id == org_id,
+        )
+        .first()
+    )
+
+    if investigation is None:
+        raise ValueError("Investigation not found for this organization.")
+
+    agent_name = (
+        "URL Analyst"
+        if investigation_type == "url"
+        else "Phishing Analyst"
+    )
+
+    agent_run = AgentRun(
+        org_id=org_id,
+        investigation_id=investigation_id,
+        agent_name=agent_name,
+        status="running",
+        input_summary=(
+            url if investigation_type == "url"
+            else "Email content submitted for analysis."
+        ),
+        started_at=datetime.now(timezone.utc),
+    )
+
+    investigation.status = "running"
+
+    db.add(agent_run)
+    db.commit()
+    db.refresh(agent_run)
+
+    agent_run_id = agent_run.id
+
+    state = {
+        "investigation_id": investigation_id,
+        "org_id": org_id,
+        "investigation_type": investigation_type,
+        "db": db,
+        "status": "pending",
+        "agent_results": {},
+        "findings": {},
+    }
+
+    if url:
+        state["url"] = url
+
+    if raw_email:
+        state["raw_email"] = raw_email
+
+    try:
+        result = workflow.invoke(state)
+
+        agent_run.status = "completed"
+        agent_run.output_summary = result.get("summary")
+        agent_run.completed_at = datetime.now(timezone.utc)
+
+        investigation.status = "completed"
+
+        db.commit()
+
+        # Never expose the database session in the returned result.
+        result.pop("db", None)
+
+        return result
+
+    except Exception as exc:
+        db.rollback()
+
+        agent_run = (
+            db.query(AgentRun)
+            .filter(AgentRun.id == agent_run_id)
+            .first()
+        )
+
+        investigation = (
+            db.query(Investigation)
+            .filter(
+                Investigation.id == investigation_id,
+                Investigation.org_id == org_id,
+            )
+            .first()
+        )
+
+        if agent_run:
+            agent_run.status = "failed"
+            agent_run.error_message = str(exc)
+            agent_run.completed_at = datetime.now(timezone.utc)
+
+        if investigation:
+            investigation.status = "failed"
+
+        db.commit()
+        raise

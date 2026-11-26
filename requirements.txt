@@ -10,3 +10,7 @@ httpx
 python-multipart
 
 beautifulsoup4
+
+langgraph
+tldextract
+dnspython
