@@ -2,6 +2,7 @@
 from backend.app.agents.phishing import analyze_email
 from backend.app.graph.state import AgentState
 from backend.app.services.url_analyst import analyze_url
+from backend.app.services.llm_explainer import generate_explanation
 
 
 def url_analysis_node(state: AgentState) -> dict:
@@ -80,3 +81,30 @@ def email_analysis_node(state: AgentState) -> dict:
         "confidence": result["confidence"],
         "summary": result["summary"],
     }
+
+def explanation_node(state: AgentState) -> dict:
+    """Generate a human-readable explanation from existing findings."""
+
+    risk_score = state.get("risk_score")
+    risk_level = state.get("risk_level")
+    confidence = state.get("confidence")
+    findings = state.get("findings", {})
+    investigation_type = state.get("investigation_type")
+
+    if (
+        risk_score is None
+        or risk_level is None
+        or confidence is None
+        or investigation_type not in ("url", "email")
+    ):
+        raise ValueError("Analysis results are required for explanation.")
+
+    explanation = generate_explanation(
+        investigation_type=investigation_type,
+        findings=findings,
+        risk_score=risk_score,
+        risk_level=risk_level,
+        confidence=confidence,
+    )
+
+    return {"explanation": explanation}

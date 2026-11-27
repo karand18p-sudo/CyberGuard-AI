@@ -1,7 +1,9 @@
-﻿from langgraph.graph import END, START, StateGraph
+﻿
+from langgraph.graph import END, START, StateGraph
 
 from backend.app.graph.nodes import (
     email_analysis_node,
+    explanation_node,
     url_analysis_node,
 )
 from backend.app.graph.state import AgentState
@@ -30,6 +32,7 @@ def build_workflow():
 
     graph.add_node("url_analysis", url_analysis_node)
     graph.add_node("email_analysis", email_analysis_node)
+    graph.add_node("explanation", explanation_node)
 
     graph.add_conditional_edges(
         START,
@@ -40,8 +43,9 @@ def build_workflow():
         },
     )
 
-    graph.add_edge("url_analysis", END)
-    graph.add_edge("email_analysis", END)
+    graph.add_edge("url_analysis", "explanation")
+    graph.add_edge("email_analysis", "explanation")
+    graph.add_edge("explanation", END)
 
     return graph.compile()
 

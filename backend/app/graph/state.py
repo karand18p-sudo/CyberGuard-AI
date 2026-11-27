@@ -27,7 +27,7 @@ class AgentState(TypedDict, total=False):
     agent_results: dict[str, Any]
 
     # Analysis findings
-    findings: dict[str, Any]
+    explanation: dict[str, Any]
     risk_score: int
     risk_level: str
     confidence: float

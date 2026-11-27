@@ -14,3 +14,5 @@ beautifulsoup4
 langgraph
 tldextract
 dnspython
+
+openai
