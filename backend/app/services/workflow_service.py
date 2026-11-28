@@ -18,15 +18,18 @@ def run_investigation_workflow(
 ) -> dict:
     """Execute a LangGraph investigation and track its execution."""
 
+    # Validate investigation type.
     if investigation_type not in ("url", "email"):
         raise ValueError("Unsupported investigation type.")
 
+    # Validate analysis input.
     if investigation_type == "url" and not url:
         raise ValueError("URL is required for URL analysis.")
 
     if investigation_type == "email" and not raw_email:
         raise ValueError("Raw email content is required for email analysis.")
 
+    # Verify organization ownership.
     investigation = (
         db.query(Investigation)
         .filter(
@@ -39,19 +42,22 @@ def run_investigation_workflow(
     if investigation is None:
         raise ValueError("Investigation not found for this organization.")
 
+    # Select the appropriate agent.
     agent_name = (
         "URL Analyst"
         if investigation_type == "url"
         else "Phishing Analyst"
     )
 
+    # Create an AgentRun record.
     agent_run = AgentRun(
         org_id=org_id,
         investigation_id=investigation_id,
         agent_name=agent_name,
         status="running",
         input_summary=(
-            url if investigation_type == "url"
+            url
+            if investigation_type == "url"
             else "Email content submitted for analysis."
         ),
         started_at=datetime.now(timezone.utc),
@@ -65,7 +71,9 @@ def run_investigation_workflow(
 
     agent_run_id = agent_run.id
 
+    # Prepare shared LangGraph state.
     state = {
+        "agent_run_id": agent_run_id,
         "investigation_id": investigation_id,
         "org_id": org_id,
         "investigation_type": investigation_type,
@@ -82,12 +90,15 @@ def run_investigation_workflow(
         state["raw_email"] = raw_email
 
     try:
+        # Execute the investigation workflow.
         result = workflow.invoke(state)
 
+        # Mark AgentRun as completed.
         agent_run.status = "completed"
         agent_run.output_summary = result.get("summary")
         agent_run.completed_at = datetime.now(timezone.utc)
 
+        # Mark investigation as completed.
         investigation.status = "completed"
 
         db.commit()
@@ -98,14 +109,17 @@ def run_investigation_workflow(
         return result
 
     except Exception as exc:
+        # Roll back incomplete database operations.
         db.rollback()
 
+        # Reload AgentRun after rollback.
         agent_run = (
             db.query(AgentRun)
             .filter(AgentRun.id == agent_run_id)
             .first()
         )
 
+        # Reload the organization-scoped investigation.
         investigation = (
             db.query(Investigation)
             .filter(
@@ -115,13 +129,16 @@ def run_investigation_workflow(
             .first()
         )
 
+        # Mark AgentRun as failed.
         if agent_run:
             agent_run.status = "failed"
-            agent_run.error_message = str(exc)
+            agent_run.error_message = type(exc).__name__
             agent_run.completed_at = datetime.now(timezone.utc)
 
+        # Mark investigation as failed.
         if investigation:
             investigation.status = "failed"
 
         db.commit()
+
         raise

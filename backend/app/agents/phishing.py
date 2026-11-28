@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.models.investigation import Investigation
 from backend.app.services.evidence import add_evidence
+from backend.app.services.tool_tracking import run_tracked_tool
 from backend.app.tools.email_parser import parse_email
 
 
@@ -51,6 +52,7 @@ def analyze_email(
     db: Session,
     investigation_id: int,
     org_id: int,
+    agent_run_id: int | None = None,
 ) -> dict:
     """
     Analyze an email using local phishing detection rules.
@@ -76,8 +78,16 @@ def analyze_email(
             "Investigation not found for this organization."
         )
 
-    # Parse email and identify phishing indicators.
-    parsed_result = parse_email(raw_email)
+    # Parse the email and track the parser execution.
+    parsed_result = run_tracked_tool(
+        db=db,
+        org_id=org_id,
+        investigation_id=investigation_id,
+        agent_run_id=agent_run_id,
+        tool_name="Email Parser",
+        input_summary="Email headers, body and links parsed locally",
+        operation=lambda: parse_email(raw_email),
+    )
 
     detections = parsed_result["detections"]
 

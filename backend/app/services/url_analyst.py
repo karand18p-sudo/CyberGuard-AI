@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.models.investigation import Investigation
 from backend.app.services.evidence import add_evidence
+from backend.app.services.tool_tracking import run_tracked_tool
 from backend.app.security.ssrf_guard import validate_url
 
 from backend.app.tools.virustotal import check_url_reputation
@@ -59,7 +60,7 @@ def calculate_risk_score(
 
 
 def get_risk_level(score: int) -> str:
-    """Convert risk score into a severity level."""
+    """Convert score into a severity level."""
 
     if score >= 60:
         return "HIGH"
@@ -108,6 +109,7 @@ def analyze_url(
     db: Session,
     investigation_id: int,
     org_id: int,
+    agent_run_id: int | None = None,
 ) -> dict:
     """Run URL reputation checks and save the analysis."""
 
@@ -137,12 +139,56 @@ def analyze_url(
     if not domain:
         domain = hostname
 
-    # Run reputation and security tools
-    vt_result = check_url_reputation(url, db)
-    sb_result = check_url_safebrowsing(url, db)
-    lookalike_result = analyze_lookalike(hostname)
-    dns_result = get_dns_records(domain)
-    domain_age_result = get_domain_age(domain)
+    # Run and track actual tool executions
+    vt_result = run_tracked_tool(
+        db=db,
+        org_id=org_id,
+        investigation_id=investigation_id,
+        agent_run_id=agent_run_id,
+        tool_name="VirusTotal",
+        input_summary="URL reputation check",
+        operation=lambda: check_url_reputation(url, db),
+    )
+
+    sb_result = run_tracked_tool(
+        db=db,
+        org_id=org_id,
+        investigation_id=investigation_id,
+        agent_run_id=agent_run_id,
+        tool_name="Google Safe Browsing",
+        input_summary="URL threat check",
+        operation=lambda: check_url_safebrowsing(url, db),
+    )
+
+    lookalike_result = run_tracked_tool(
+        db=db,
+        org_id=org_id,
+        investigation_id=investigation_id,
+        agent_run_id=agent_run_id,
+        tool_name="Lookalike Detection",
+        input_summary="Domain similarity check",
+        operation=lambda: analyze_lookalike(hostname),
+    )
+
+    dns_result = run_tracked_tool(
+        db=db,
+        org_id=org_id,
+        investigation_id=investigation_id,
+        agent_run_id=agent_run_id,
+        tool_name="DNS Lookup",
+        input_summary="Domain DNS record lookup",
+        operation=lambda: get_dns_records(domain),
+    )
+
+    domain_age_result = run_tracked_tool(
+        db=db,
+        org_id=org_id,
+        investigation_id=investigation_id,
+        agent_run_id=agent_run_id,
+        tool_name="RDAP Domain Age",
+        input_summary="Domain registration age lookup",
+        operation=lambda: get_domain_age(domain),
+    )
 
     # Calculate risk and confidence
     risk_score = calculate_risk_score(

@@ -12,6 +12,7 @@ def url_analysis_node(state: AgentState) -> dict:
     db = state.get("db")
     investigation_id = state.get("investigation_id")
     org_id = state.get("org_id")
+    agent_run_id = state.get("agent_run_id")
 
     if not url:
         raise ValueError("URL is required for URL analysis.")
@@ -27,6 +28,7 @@ def url_analysis_node(state: AgentState) -> dict:
         db=db,
         investigation_id=investigation_id,
         org_id=org_id,
+        agent_run_id=agent_run_id,
     )
 
     agent_results = dict(state.get("agent_results", {}))
@@ -51,6 +53,7 @@ def email_analysis_node(state: AgentState) -> dict:
     db = state.get("db")
     investigation_id = state.get("investigation_id")
     org_id = state.get("org_id")
+    agent_run_id = state.get("agent_run_id")
 
     if not raw_email:
         raise ValueError("Raw email content is required for email analysis.")
@@ -66,6 +69,7 @@ def email_analysis_node(state: AgentState) -> dict:
         db=db,
         investigation_id=investigation_id,
         org_id=org_id,
+        agent_run_id=agent_run_id,
     )
 
     agent_results = dict(state.get("agent_results", {}))
@@ -81,6 +85,7 @@ def email_analysis_node(state: AgentState) -> dict:
         "confidence": result["confidence"],
         "summary": result["summary"],
     }
+
 
 def explanation_node(state: AgentState) -> dict:
     """Generate a human-readable explanation from existing findings."""

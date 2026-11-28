@@ -14,6 +14,9 @@ class AgentState(TypedDict, total=False):
     org_id: int
     investigation_type: str
 
+    # Agent execution tracking
+    agent_run_id: int
+
     # Analysis input
     url: str
     raw_email: str
@@ -21,7 +24,7 @@ class AgentState(TypedDict, total=False):
     # Database session
     db: Session
 
-    # Agent execution tracking
+    # Agent execution status
     status: str
     current_agent: str
     agent_results: dict[str, Any]
