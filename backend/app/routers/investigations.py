@@ -1,5 +1,12 @@
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+)
 from sqlalchemy.orm import Session
 
 from backend.app.database import SessionLocal, get_db
@@ -104,6 +111,43 @@ def analyze_email_endpoint(
         title=title,
         raw_email=request.raw_email,
     )
+
+
+@router.get("")
+def get_investigation_history(
+    org_id: int = Header(..., alias="X-Org-ID", gt=0),
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """Retrieve saved investigations for an organization."""
+
+    query = db.query(Investigation).filter(
+        Investigation.org_id == org_id
+    )
+
+    total_count = query.count()
+
+    investigations = (
+        query
+        .order_by(
+            Investigation.created_at.desc(),
+            Investigation.id.desc(),
+        )
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "investigations": [
+            InvestigationResponse.model_validate(item)
+            for item in investigations
+        ],
+        "total_count": total_count,
+        "limit": limit,
+        "offset": offset,
+    }
 
 
 @router.get("/{investigation_id}/timeline")
