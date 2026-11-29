@@ -1,0 +1,178 @@
+
+from fastapi import APIRouter, Depends, Header
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from backend.app.database import get_db
+from backend.app.models.agent_run import AgentRun
+from backend.app.models.evidence import Evidence
+from backend.app.models.investigation import Investigation
+
+
+router = APIRouter(
+    prefix="/api/dashboard",
+    tags=["Dashboard"],
+)
+
+
+@router.get("/summary")
+def get_dashboard_summary(
+    org_id: int = Header(..., alias="X-Org-ID", gt=0),
+    db: Session = Depends(get_db),
+):
+    """Return organization-specific security dashboard statistics."""
+
+    investigations = db.query(Investigation).filter(
+        Investigation.org_id == org_id
+    )
+
+    # Investigation totals
+    total_investigations = investigations.count()
+
+    url_investigations = investigations.filter(
+        func.lower(Investigation.investigation_type) == "url"
+    ).count()
+
+    email_investigations = investigations.filter(
+        func.lower(Investigation.investigation_type) == "email"
+    ).count()
+
+    # Risk distribution (case-insensitive)
+    high_risk = investigations.filter(
+        func.upper(Investigation.risk_level) == "HIGH"
+    ).count()
+
+    medium_risk = investigations.filter(
+        func.upper(Investigation.risk_level) == "MEDIUM"
+    ).count()
+
+    low_risk = investigations.filter(
+        func.upper(Investigation.risk_level) == "LOW"
+    ).count()
+
+    # Investigation status distribution
+    queued = investigations.filter(
+        func.lower(Investigation.status) == "queued"
+    ).count()
+
+    running = investigations.filter(
+        func.lower(Investigation.status) == "running"
+    ).count()
+
+    completed = investigations.filter(
+        func.lower(Investigation.status) == "completed"
+    ).count()
+
+    failed = investigations.filter(
+        func.lower(Investigation.status) == "failed"
+    ).count()
+
+    # Evidence and agent statistics
+    total_evidence = db.query(Evidence).filter(
+        Evidence.org_id == org_id
+    ).count()
+
+    total_agent_runs = db.query(AgentRun).filter(
+        AgentRun.org_id == org_id
+    ).count()
+
+    completed_agent_runs = db.query(AgentRun).filter(
+        AgentRun.org_id == org_id,
+        func.lower(AgentRun.status) == "completed",
+    ).count()
+
+    failed_agent_runs = db.query(AgentRun).filter(
+        AgentRun.org_id == org_id,
+        func.lower(AgentRun.status) == "failed",
+    ).count()
+
+    # Five most recent investigations
+    recent_records = (
+        investigations
+        .order_by(
+            Investigation.created_at.desc(),
+            Investigation.id.desc(),
+        )
+        .limit(5)
+        .all()
+    )
+
+    recent_investigations = [
+        {
+            "id": item.id,
+            "title": item.title,
+            "investigation_type": item.investigation_type,
+            "status": item.status,
+            "risk_level": item.risk_level,
+            "risk_score": item.risk_score,
+            "created_at": item.created_at,
+        }
+        for item in recent_records
+    ]
+
+    # Five most recent agent activities
+    recent_runs = (
+        db.query(AgentRun, Investigation.title)
+        .join(
+            Investigation,
+            Investigation.id == AgentRun.investigation_id,
+        )
+        .filter(
+            AgentRun.org_id == org_id,
+            Investigation.org_id == org_id,
+        )
+        .order_by(
+            AgentRun.created_at.desc(),
+            AgentRun.id.desc(),
+        )
+        .limit(5)
+        .all()
+    )
+
+    recent_activity = [
+        {
+            "id": agent.id,
+            "investigation_id": agent.investigation_id,
+            "investigation_title": title,
+            "agent_name": agent.agent_name,
+            "status": agent.status,
+            "created_at": agent.created_at,
+        }
+        for agent, title in recent_runs
+    ]
+
+    return {
+        "organization_id": org_id,
+        "investigations": {
+            "total": total_investigations,
+            "url": url_investigations,
+            "email": email_investigations,
+        },
+        "risk_distribution": {
+            "high": high_risk,
+            "medium": medium_risk,
+            "low": low_risk,
+            "unclassified": (
+                total_investigations
+                - high_risk
+                - medium_risk
+                - low_risk
+            ),
+        },
+        "status_distribution": {
+            "queued": queued,
+            "running": running,
+            "completed": completed,
+            "failed": failed,
+        },
+        "evidence": {
+            "total": total_evidence,
+        },
+        "agents": {
+            "total_runs": total_agent_runs,
+            "completed": completed_agent_runs,
+            "failed": failed_agent_runs,
+        },
+        "recent_investigations": recent_investigations,
+        "recent_activity": recent_activity,
+    }

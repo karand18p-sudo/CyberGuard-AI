@@ -1,186 +1,610 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="CyberGuard AI — AI-powered URL and phishing email threat analysis.">
   <title>CyberGuard AI — Threat Analysis</title>
   <link rel="stylesheet" href="/static/styles.css">
   <script src="/static/app.js" defer></script>
 </head>
+
 <body>
   <div class="app-shell">
+
+    <!-- Sidebar -->
     <aside class="sidebar">
       <a class="brand" href="/" aria-label="CyberGuard AI home">
         <span class="brand-mark">C</span>
-        <span><strong>CyberGuard</strong><small>AI SECURITY WORKSPACE</small></span>
+        <span>
+          <strong>CyberGuard</strong>
+          <small>AI SECURITY WORKSPACE</small>
+        </span>
       </a>
+
       <div class="side-label">WORKSPACE</div>
-      <a class="nav-link active" href="#scanner"><span class="nav-icon">⌕</span> New investigation</a>
-     <a class="nav-link" href="#history">
-  <span class="nav-icon">▤</span> Investigation history
-</a>
+
+      <a class="nav-link active" href="#dashboard">
+        <span class="nav-icon">▦</span>
+        Security dashboard
+      </a>
+
+      <a class="nav-link" href="#scanner">
+        <span class="nav-icon">⌕</span>
+        New investigation
+      </a>
+
+      <a class="nav-link" href="#history">
+        <span class="nav-icon">▤</span>
+        Investigation history
+      </a>
+
       <div class="sidebar-note">
         <span class="pulse-dot"></span>
-        <div><strong>Analysis engine</strong><small>Connected to your API</small></div>
+        <div>
+          <strong>Analysis engine</strong>
+          <small>Connected to your API</small>
+        </div>
       </div>
-      <div class="sidebar-footer">HOMINGO HACK DAYS · 2026</div>
+
+      <div class="sidebar-footer">
+        HOMINGO HACK DAYS · 2026
+      </div>
     </aside>
 
+    <!-- Main Content -->
     <main class="main-content">
+
+      <!-- Header -->
       <header class="topbar">
         <div>
           <div class="eyebrow">THREAT INTELLIGENCE PLATFORM</div>
           <h1>Security overview</h1>
-          <p class="subheading">Inspect suspicious links and messages with AI-powered analysis.</p>
+          <p class="subheading">
+            Inspect suspicious links and messages with AI-powered analysis.
+          </p>
         </div>
+
         <div class="org-control">
           <label for="orgId">Organization ID</label>
-          <input id="orgId" type="number" min="1" value="1" inputmode="numeric">
+          <input
+            id="orgId"
+            type="number"
+            min="1"
+            value="1"
+            inputmode="numeric"
+          >
         </div>
       </header>
 
+      <!-- Security Dashboard -->
+      <section class="results-section dashboard-section" id="dashboard">
+
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">LIVE SECURITY METRICS</div>
+            <h2>Security dashboard</h2>
+          </div>
+
+          <button
+            type="button"
+            class="tab"
+            id="refreshDashboard"
+          >
+            ↻ Refresh dashboard
+          </button>
+        </div>
+
+        <p
+          id="dashboardMessage"
+          class="muted"
+          role="status"
+          aria-live="polite"
+        >
+          Loading dashboard...
+        </p>
+
+        <!-- Summary Metrics -->
+        <div class="dashboard-metrics">
+
+          <article class="dashboard-card">
+            <span class="metric-label">TOTAL INVESTIGATIONS</span>
+            <strong id="dashTotal">—</strong>
+            <small>All recorded investigations</small>
+          </article>
+
+          <article class="dashboard-card danger">
+            <span class="metric-label">HIGH-RISK THREATS</span>
+            <strong id="dashHigh">—</strong>
+            <small>Investigations marked high risk</small>
+          </article>
+
+          <article class="dashboard-card">
+            <span class="metric-label">EMAIL INVESTIGATIONS</span>
+            <strong id="dashEmails">—</strong>
+            <small>Emails inspected</small>
+          </article>
+
+          <article class="dashboard-card">
+            <span class="metric-label">EVIDENCE COLLECTED</span>
+            <strong id="dashEvidence">—</strong>
+            <small>Total evidence records</small>
+          </article>
+
+        </div>
+
+        <!-- Distribution Panels -->
+        <div class="dashboard-grid">
+
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">THREAT BREAKDOWN</div>
+                <h3>Risk distribution</h3>
+              </div>
+            </div>
+
+            <div id="riskDistribution" class="dashboard-breakdown">
+              <p class="muted">Waiting for dashboard data...</p>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">WORKFLOW HEALTH</div>
+                <h3>Investigation status</h3>
+              </div>
+            </div>
+
+            <div id="statusDistribution" class="dashboard-breakdown">
+              <p class="muted">Waiting for dashboard data...</p>
+            </div>
+          </article>
+
+        </div>
+
+        <!-- Recent Activity -->
+        <article class="panel dashboard-activity">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">LATEST RECORDS</div>
+              <h3>Recent security activity</h3>
+            </div>
+          </div>
+
+          <div id="dashboardActivity">
+            <p class="muted">Waiting for recent activity...</p>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- Platform Capabilities -->
       <section class="metrics" aria-label="Platform capabilities">
+
         <article class="metric-card">
           <span class="metric-icon cyan">⌁</span>
-          <div><span class="metric-label">URL intelligence</span><strong>Multi-signal analysis</strong><small>Reputation · DNS · Domain</small></div>
+          <div>
+            <span class="metric-label">URL intelligence</span>
+            <strong>Multi-signal analysis</strong>
+            <small>Reputation · DNS · Domain</small>
+          </div>
         </article>
+
         <article class="metric-card">
           <span class="metric-icon violet">✉</span>
-          <div><span class="metric-label">Email inspection</span><strong>Phishing detection</strong><small>Headers · Sender · Content</small></div>
+          <div>
+            <span class="metric-label">Email inspection</span>
+            <strong>Phishing detection</strong>
+            <small>Headers · Sender · Content</small>
+          </div>
         </article>
+
         <article class="metric-card">
           <span class="metric-icon green">◎</span>
-          <div><span class="metric-label">Agent workflow</span><strong>Live execution tracking</strong><small>Agents · Tools · Evidence</small></div>
+          <div>
+            <span class="metric-label">Agent workflow</span>
+            <strong>Live execution tracking</strong>
+            <small>Agents · Tools · Evidence</small>
+          </div>
         </article>
+
       </section>
 
+      <!-- Scanner Workspace -->
       <section class="workspace-grid" id="scanner">
+
+        <!-- Scanner Panel -->
         <article class="panel scanner-panel">
+
           <div class="panel-heading">
-            <div><div class="eyebrow">START ANALYSIS</div><h2>New investigation</h2></div>
-            <span class="live-badge"><span class="pulse-dot"></span> READY</span>
-          </div>
-          <div class="tabs" role="tablist" aria-label="Investigation type">
-            <button class="tab active" id="urlTab" type="button" role="tab" aria-selected="true" aria-controls="urlForm">⌁ Scan a URL</button>
-            <button class="tab" id="emailTab" type="button" role="tab" aria-selected="false" aria-controls="emailForm">✉ Inspect an email</button>
-          </div>
-
-          <form id="urlForm" class="scan-form">
-            <label for="urlInput">Website URL</label>
-            <div class="input-wrap"><span>↗</span><input id="urlInput" type="url" placeholder="https://example.com" maxlength="2048" required></div>
-            <p class="field-hint">Enter the full HTTP or HTTPS address. We will inspect it without opening it in your browser.</p>
-            <label for="urlTitle">Investigation name <span class="optional">OPTIONAL</span></label>
-            <input id="urlTitle" type="text" maxlength="255" placeholder="e.g. Suspicious invoice link">
-            <button class="primary-button" type="submit"><span>Start URL analysis</span><span>→</span></button>
-          </form>
-
-          <form id="emailForm" class="scan-form hidden" aria-hidden="true">
-            <label for="emailInput">Email content</label>
-            <textarea id="emailInput" rows="9" maxlength="100000" placeholder="Paste the complete email, including headers when available..." required></textarea>
-            <div class="file-row">
-              <label class="file-button" for="emlFile">↑ Choose .eml file</label>
-              <input id="emlFile" type="file" accept=".eml,message/rfc822,text/plain">
-              <span id="fileName" class="file-name">Or paste the email above</span>
+            <div>
+              <div class="eyebrow">START ANALYSIS</div>
+              <h2>New investigation</h2>
             </div>
-            <label for="emailTitle">Investigation name <span class="optional">OPTIONAL</span></label>
-            <input id="emailTitle" type="text" maxlength="255" placeholder="e.g. Payroll update email">
-            <button class="primary-button" type="submit"><span>Start email analysis</span><span>→</span></button>
+
+            <span class="live-badge">
+              <span class="pulse-dot"></span>
+              READY
+            </span>
+          </div>
+
+          <!-- Investigation Tabs -->
+          <div class="tabs" role="tablist" aria-label="Investigation type">
+
+            <button
+              class="tab active"
+              id="urlTab"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="urlForm"
+            >
+              ⌁ Scan a URL
+            </button>
+
+            <button
+              class="tab"
+              id="emailTab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="emailForm"
+            >
+              ✉ Inspect an email
+            </button>
+
+          </div>
+
+          <!-- URL Form -->
+          <form id="urlForm" class="scan-form">
+
+            <label for="urlInput">Website URL</label>
+
+            <div class="input-wrap">
+              <span>↗</span>
+              <input
+                id="urlInput"
+                type="url"
+                placeholder="https://example.com"
+                maxlength="2048"
+                required
+              >
+            </div>
+
+            <p class="field-hint">
+              Enter the full HTTP or HTTPS address. We will inspect it
+              without opening it in your browser.
+            </p>
+
+            <label for="urlTitle">
+              Investigation name
+              <span class="optional">OPTIONAL</span>
+            </label>
+
+            <input
+              id="urlTitle"
+              type="text"
+              maxlength="255"
+              placeholder="e.g. Suspicious invoice link"
+            >
+
+            <button class="primary-button" type="submit">
+              <span>Start URL analysis</span>
+              <span>→</span>
+            </button>
+
           </form>
-          <div id="formMessage" class="message hidden" role="status" aria-live="polite"></div>
-          <div class="privacy-note"><span>◇</span> Treat unknown links and attachments as suspicious. Do not enter passwords or confidential information here.</div>
+
+          <!-- Email Form -->
+          <form
+            id="emailForm"
+            class="scan-form hidden"
+            aria-hidden="true"
+          >
+
+            <label for="emailInput">Email content</label>
+
+            <textarea
+              id="emailInput"
+              rows="9"
+              maxlength="100000"
+              placeholder="Paste the complete email, including headers when available..."
+              required
+            ></textarea>
+
+            <div class="file-row">
+
+              <label class="file-button" for="emlFile">
+                ↑ Choose .eml file
+              </label>
+
+              <input
+                id="emlFile"
+                type="file"
+                accept=".eml,message/rfc822,text/plain"
+              >
+
+              <span id="fileName" class="file-name">
+                Or paste the email above
+              </span>
+
+            </div>
+
+            <label for="emailTitle">
+              Investigation name
+              <span class="optional">OPTIONAL</span>
+            </label>
+
+            <input
+              id="emailTitle"
+              type="text"
+              maxlength="255"
+              placeholder="e.g. Payroll update email"
+            >
+
+            <button class="primary-button" type="submit">
+              <span>Start email analysis</span>
+              <span>→</span>
+            </button>
+
+          </form>
+
+          <!-- Form Status -->
+          <div
+            id="formMessage"
+            class="message hidden"
+            role="status"
+            aria-live="polite"
+          ></div>
+
+          <!-- Privacy Notice -->
+          <div class="privacy-note">
+            <span>◇</span>
+            Treat unknown links and attachments as suspicious.
+            Do not enter passwords or confidential information here.
+          </div>
+
         </article>
 
+        <!-- Guidance Panel -->
         <aside class="panel guidance-panel">
+
           <div class="eyebrow">HOW IT WORKS</div>
           <h2>From signal to insight</h2>
+
           <ol class="steps">
-            <li><span>01</span><div><strong>Submit an indicator</strong><p>Provide a URL or suspicious email for inspection.</p></div></li>
-            <li><span>02</span><div><strong>Agents investigate</strong><p>Specialized analysis runs in the background.</p></div></li>
-            <li><span>03</span><div><strong>Review the evidence</strong><p>Follow tool activity, findings and risk assessment.</p></div></li>
+
+            <li>
+              <span>01</span>
+              <div>
+                <strong>Submit an indicator</strong>
+                <p>
+                  Provide a URL or suspicious email for inspection.
+                </p>
+              </div>
+            </li>
+
+            <li>
+              <span>02</span>
+              <div>
+                <strong>Agents investigate</strong>
+                <p>
+                  Specialized analysis runs in the background.
+                </p>
+              </div>
+            </li>
+
+            <li>
+              <span>03</span>
+              <div>
+                <strong>Review the evidence</strong>
+                <p>
+                  Follow tool activity, findings and risk assessment.
+                </p>
+              </div>
+            </li>
+
           </ol>
+
           <div class="risk-legend">
             <div class="eyebrow">RISK LEVELS</div>
-            <div><i class="risk-dot low"></i> Low <i class="risk-dot medium"></i> Medium <i class="risk-dot high"></i> High</div>
+            <div>
+              <i class="risk-dot low"></i> Low
+              <i class="risk-dot medium"></i> Medium
+              <i class="risk-dot high"></i> High
+            </div>
           </div>
+
         </aside>
+
       </section>
 
+      <!-- Investigation History -->
       <section class="results-section" id="history">
-  <div class="section-heading">
-    <div>
-      <div class="eyebrow">SAVED RECORDS</div>
-      <h2>Investigation history</h2>
-    </div>
-    <button type="button" class="tab" id="refreshHistory">
-      ↻ Refresh history
-    </button>
-  </div>
 
-  <div class="panel">
-    <div id="historyList">
-      <p class="muted">Loading investigation history...</p>
-    </div>
-  </div>
-</section>
-      <section class="results-section" id="results">
-        <div class="panel history-panel">
-  <div class="panel-heading">
-    <div>
-      <div class="eyebrow">SAVED RECORDS</div>
-      <h2>Investigation history</h2>
-    </div>
-    <button id="historyRefresh" class="secondary-button" type="button">
-      ↻ Refresh
-    </button>
-  </div>
-
-  <p id="historyMessage" class="muted">
-    Loading investigation history...
-  </p>
-
-  <div id="historyList" class="history-list"></div>
-</div>
         <div class="section-heading">
-          <div><div class="eyebrow">INVESTIGATION MONITOR</div><h2>Latest investigation</h2></div>
-          <span id="statusPill" class="status-pill idle">NO ACTIVE SCAN</span>
-        </div>
-        <div id="emptyState" class="panel empty-state">
-          <div class="empty-graphic">⌕</div>
-          <h3>Your investigation will appear here</h3>
-          <p>Start a URL or email analysis to see its live status, agent activity and evidence.</p>
+          <div>
+            <div class="eyebrow">SAVED RECORDS</div>
+            <h2>Investigation history</h2>
+          </div>
+
+          <button
+            type="button"
+            class="tab"
+            id="refreshHistory"
+          >
+            ↻ Refresh history
+          </button>
         </div>
 
+        <div class="panel history-panel">
+
+          <p
+            id="historyMessage"
+            class="muted"
+            role="status"
+            aria-live="polite"
+          >
+            Loading investigation history...
+          </p>
+
+          <div
+            id="historyList"
+            class="history-list"
+          ></div>
+
+        </div>
+
+      </section>
+
+      <!-- Latest Investigation Monitor -->
+      <section class="results-section" id="results">
+
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">INVESTIGATION MONITOR</div>
+            <h2>Latest investigation</h2>
+          </div>
+
+          <span id="statusPill" class="status-pill idle">
+            NO ACTIVE SCAN
+          </span>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="panel empty-state">
+
+          <div class="empty-graphic">⌕</div>
+
+          <h3>Your investigation will appear here</h3>
+
+          <p>
+            Start a URL or email analysis to see its live status,
+            agent activity and evidence.
+          </p>
+
+        </div>
+
+        <!-- Investigation Results -->
         <div id="resultContent" class="hidden">
+
+          <!-- Risk Summary -->
           <div class="result-summary panel">
+
             <div class="result-main">
-              <div class="eyebrow" id="investigationType">INVESTIGATION</div>
+              <div class="eyebrow" id="investigationType">
+                INVESTIGATION
+              </div>
+
               <h3 id="investigationTitle">—</h3>
-              <p id="investigationSummary">Waiting for analysis...</p>
+
+              <p id="investigationSummary">
+                Waiting for analysis...
+              </p>
             </div>
+
             <div class="risk-score">
               <span class="metric-label">RISK SCORE</span>
               <strong id="riskScore">—</strong>
-              <span id="riskLevel" class="risk-level">PENDING</span>
+              <span id="riskLevel" class="risk-level">
+                PENDING
+              </span>
             </div>
+
           </div>
 
+          <!-- Timeline and Evidence -->
           <div class="detail-grid">
+
+            <!-- Agent Timeline -->
             <article class="panel">
-              <div class="panel-heading"><div><div class="eyebrow">WORKFLOW</div><h3>Live agent timeline</h3></div><span class="refresh-note" id="refreshNote">Auto-refresh · 2 sec</span></div>
-              <div id="timelineList" class="timeline-list"><p class="muted">Waiting for agent activity...</p></div>
+
+              <div class="panel-heading">
+                <div>
+                  <div class="eyebrow">WORKFLOW</div>
+                  <h3>Live agent timeline</h3>
+                </div>
+
+                <span class="refresh-note" id="refreshNote">
+                  Auto-refresh · 2 sec
+                </span>
+              </div>
+
+              <div
+                id="timelineList"
+                class="timeline-list"
+              >
+                <p class="muted">
+                  Waiting for agent activity...
+                </p>
+              </div>
+
             </article>
+
+            <!-- Evidence -->
             <article class="panel">
-              <div class="panel-heading"><div><div class="eyebrow">OBSERVATIONS</div><h3>Evidence collected</h3></div><span id="evidenceCount" class="count-badge">0</span></div>
-              <div id="evidenceList" class="evidence-list"><p class="muted">Evidence will appear here as analysis completes.</p></div>
+
+              <div class="panel-heading">
+                <div>
+                  <div class="eyebrow">OBSERVATIONS</div>
+                  <h3>Evidence collected</h3>
+                </div>
+
+                <span id="evidenceCount" class="count-badge">
+                  0
+                </span>
+              </div>
+
+              <div
+                id="evidenceList"
+                class="evidence-list"
+              >
+                <p class="muted">
+                  Evidence will appear here as analysis completes.
+                </p>
+              </div>
+
             </article>
+
           </div>
-          <div class="result-footer"><span id="confidenceText">Confidence: —</span><span id="investigationIdText">Investigation ID: —</span></div>
+
+          <!-- Investigation Footer -->
+          <div class="result-footer">
+            <span id="confidenceText">
+              Confidence: —
+            </span>
+
+            <span id="investigationIdText">
+              Investigation ID: —
+            </span>
+          </div>
+
         </div>
+
       </section>
-      <footer class="page-footer">CyberGuard AI <span>·</span> AI-assisted threat analysis. Always verify critical security decisions.</footer>
+
+      <!-- Footer -->
+      <footer class="page-footer">
+        CyberGuard AI
+        <span>·</span>
+        AI-assisted threat analysis. Always verify critical security decisions.
+      </footer>
+
     </main>
+
   </div>
-  <div id="toast" class="toast hidden" role="alert"></div>
+
+  <!-- Toast Notifications -->
+  <div
+    id="toast"
+    class="toast hidden"
+    role="alert"
+    aria-live="assertive"
+  ></div>
+
 </body>
 </html>

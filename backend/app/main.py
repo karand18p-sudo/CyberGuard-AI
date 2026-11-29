@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.app.database import engine, Base
 from backend.app import models
 from backend.app.routers.investigations import router as investigations_router
+from backend.app.routers.dashboard import router as dashboard_router
 
 
 # Create database tables
@@ -28,8 +29,9 @@ def health_check():
     }
 
 
-# Register investigation API routes
+# Register API routes
 app.include_router(investigations_router)
+app.include_router(dashboard_router)
 
 # Serve CyberGuard AI frontend
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"

@@ -326,6 +326,241 @@
     $("refreshHistory").addEventListener("click", loadHistory);
   }
 
+
+
+  // -------------------------------
+  // SECURITY DASHBOARD
+  // -------------------------------
+
+  async function loadDashboard() {
+    const message = $("dashboardMessage");
+
+    if (message) {
+      message.textContent = "Loading security dashboard...";
+    }
+
+    try {
+      const data = await api(
+        "/api/dashboard/summary",
+        { headers: headers() }
+      );
+
+      const investigations = data.investigations || {};
+      const risks = data.risk_distribution || {};
+      const statuses = data.status_distribution || {};
+      const evidence = data.evidence || {};
+
+      setText("dashTotal", investigations.total, "0");
+      setText("dashHigh", risks.high, "0");
+      setText("dashEmails", investigations.email, "0");
+      setText("dashEvidence", evidence.total, "0");
+
+      renderDashboardDistribution(
+        "riskDistribution",
+        [
+          { label: "High risk", value: risks.high, className: "high" },
+          { label: "Medium risk", value: risks.medium, className: "medium" },
+          { label: "Low risk", value: risks.low, className: "low" },
+          {
+            label: "Unclassified",
+            value: risks.unclassified,
+            className: "unclassified"
+          }
+        ]
+      );
+
+      renderDashboardDistribution(
+        "statusDistribution",
+        [
+          { label: "Queued", value: statuses.queued, className: "queued" },
+          { label: "Running", value: statuses.running, className: "running" },
+          {
+            label: "Completed",
+            value: statuses.completed,
+            className: "completed"
+          },
+          { label: "Failed", value: statuses.failed, className: "failed" }
+        ]
+      );
+
+      renderDashboardActivity(
+        data.recent_investigations || [],
+        data.recent_activity || []
+      );
+
+      if (message) {
+        message.textContent =
+          `Dashboard updated for Organization #${data.organization_id}.`;
+      }
+
+    } catch (error) {
+      if (message) {
+        message.textContent =
+          `Could not load dashboard: ${error.message}`;
+      }
+    }
+  }
+
+  function renderDashboardDistribution(containerId, items) {
+    const container = $(containerId);
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+    const total = items.reduce(
+      (sum, item) => sum + (Number(item.value) || 0),
+      0
+    );
+
+    if (total === 0) {
+      container.append(
+        node("p", "muted", "No dashboard records available yet.")
+      );
+      return;
+    }
+
+    items.forEach((item) => {
+      const value = Number(item.value) || 0;
+      const percentage = (value / total) * 100;
+
+      const row = node("div", "dashboard-stat");
+
+      const heading = node("div", "dashboard-stat-heading");
+
+      heading.append(
+        node("span", "", item.label),
+        node("strong", "", value)
+      );
+
+      const track = node("div", "dashboard-progress");
+
+      track.setAttribute(
+        "role",
+        "progressbar"
+      );
+
+      track.setAttribute(
+        "aria-label",
+        item.label
+      );
+
+      track.setAttribute("aria-valuemin", "0");
+      track.setAttribute("aria-valuemax", "100");
+      track.setAttribute(
+        "aria-valuenow",
+        String(Math.round(percentage))
+      );
+
+      const fill = node(
+        "div",
+        `dashboard-progress-fill ${item.className}`
+      );
+
+      fill.style.width = `${percentage}%`;
+
+      track.append(fill);
+
+      row.append(heading, track);
+
+      container.append(row);
+    });
+  }
+
+  function renderDashboardActivity(investigations, activities) {
+    const container = $("dashboardActivity");
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+    if (!investigations.length && !activities.length) {
+      container.append(
+        node("p", "muted", "No recent security activity found.")
+      );
+      return;
+    }
+
+    if (investigations.length) {
+      container.append(
+        node("h4", "dashboard-subheading", "Recent investigations")
+      );
+
+      investigations.forEach((item) => {
+        const row = node("div", "dashboard-activity-item");
+
+        const details = node("div", "dashboard-activity-details");
+
+        details.append(
+          node(
+            "strong",
+            "",
+            item.title || `Investigation #${item.id}`
+          ),
+          node(
+            "small",
+            "",
+            `${String(item.investigation_type || "unknown").toUpperCase()} · #${item.id} · ${formatDate(item.created_at)}`
+          )
+        );
+
+        const risk = String(
+          item.risk_level || "pending"
+        ).toLowerCase();
+
+        row.append(
+          details,
+          node("span", `history-risk ${risk}`, risk.toUpperCase())
+        );
+
+        container.append(row);
+      });
+    }
+
+    if (activities.length) {
+      container.append(
+        node("h4", "dashboard-subheading", "Recent agent activity")
+      );
+
+      activities.forEach((item) => {
+        const row = node("div", "dashboard-activity-item");
+
+        const details = node("div", "dashboard-activity-details");
+
+        details.append(
+          node(
+            "strong",
+            "",
+            String(item.agent_name || "Agent").replaceAll("_", " ")
+          ),
+          node(
+            "small",
+            "",
+            `${item.investigation_title || `Investigation #${item.investigation_id}`} · ${formatDate(item.created_at)}`
+          )
+        );
+
+        const status = String(
+          item.status || "unknown"
+        ).toLowerCase();
+
+        row.append(
+          details,
+          node("span", `mini-status ${status}`, status.toUpperCase())
+        );
+
+        container.append(row);
+      });
+    }
+  }
+
+  if ($("refreshDashboard")) {
+    $("refreshDashboard").addEventListener(
+      "click",
+      loadDashboard
+    );
+  }
+
   // -------------------------------
   // TIMELINE AND EVIDENCE
   // -------------------------------
@@ -672,6 +907,7 @@
       });
 
       loadHistory();
+      loadDashboard();
 
       startPolling();
     } catch (error) {
@@ -805,6 +1041,7 @@
       $("emptyState").classList.remove("hidden");
 
       loadHistory();
+      loadDashboard();
     } catch (error) {
       showMessage(error.message);
     }
@@ -824,6 +1061,7 @@
       }
 
       loadHistory();
+      loadDashboard();
     })
     .catch(() => {
       showToast(

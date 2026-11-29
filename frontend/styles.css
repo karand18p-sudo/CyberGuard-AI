@@ -225,3 +225,228 @@ textarea { resize: vertical; min-height: 145px; line-height: 1.55; }
 .secondary-button:hover {
   border-color: var(--cyan);
 }
+
+
+/* =================================
+   SECURITY DASHBOARD - DAY 10
+================================= */
+
+.dashboard-section {
+  scroll-margin-top: 24px;
+}
+
+.dashboard-section > .section-heading {
+  margin-bottom: 14px;
+}
+
+#dashboardMessage {
+  margin: 0 0 18px;
+  line-height: 1.5;
+}
+
+.dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.dashboard-card {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #172a42, #111c2e);
+  box-shadow: 0 10px 28px #00000018;
+}
+
+.dashboard-card.danger {
+  border-color: #ff727d45;
+  background: linear-gradient(145deg, #30202f, #171d30);
+}
+
+.dashboard-card .metric-label {
+  display: block;
+  line-height: 1.5;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.dashboard-card strong {
+  display: block;
+  margin: 10px 0 5px;
+  color: var(--text);
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+
+.dashboard-card.danger strong {
+  color: var(--red);
+}
+
+.dashboard-card small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.dashboard-grid > .panel {
+  min-width: 0;
+}
+
+.dashboard-grid .panel h3,
+.dashboard-activity h3 {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+
+.dashboard-breakdown {
+  display: grid;
+  gap: 19px;
+  margin-top: 24px;
+}
+
+.dashboard-stat {
+  min-width: 0;
+}
+
+.dashboard-stat-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 9px;
+  color: #b7c6d9;
+  font-size: 11px;
+}
+
+.dashboard-stat-heading strong {
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #26364c;
+}
+
+.dashboard-progress-fill {
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  transition: width .35s ease;
+}
+
+.dashboard-progress-fill.high {
+  background: var(--red);
+}
+
+.dashboard-progress-fill.medium {
+  background: var(--yellow);
+}
+
+.dashboard-progress-fill.low,
+.dashboard-progress-fill.completed {
+  background: var(--green);
+}
+
+.dashboard-progress-fill.unclassified,
+.dashboard-progress-fill.queued {
+  background: #8295ad;
+}
+
+.dashboard-progress-fill.running {
+  background: var(--blue);
+}
+
+.dashboard-progress-fill.failed {
+  background: var(--red);
+}
+
+.dashboard-activity {
+  margin-top: 15px;
+}
+
+.dashboard-subheading {
+  margin: 22px 0 10px;
+  color: var(--cyan);
+  font-size: 11px;
+  letter-spacing: .5px;
+}
+
+.dashboard-activity-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.dashboard-activity-item:last-child {
+  border-bottom: 0;
+}
+
+.dashboard-activity-details {
+  min-width: 0;
+}
+
+.dashboard-activity-details strong {
+  display: block;
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-activity-details small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.dashboard-activity-item .history-risk {
+  flex: 0 0 auto;
+}
+
+/* Dashboard responsive layout */
+
+@media (max-width: 1100px) {
+  .dashboard-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .dashboard-metrics,
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-card {
+    padding: 15px;
+  }
+
+  .dashboard-card strong {
+    font-size: 26px;
+  }
+
+  .dashboard-activity-item {
+    align-items: flex-start;
+    gap: 9px;
+  }
+}
