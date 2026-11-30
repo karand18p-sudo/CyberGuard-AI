@@ -16,3 +16,4 @@ tldextract
 dnspython
 
 openai
+Jinja2

@@ -1,5 +1,14 @@
 
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Float
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    Text,
+    DateTime,
+    ForeignKey,
+    Float,
+    Boolean,
+)
 from sqlalchemy.sql import func
 
 from backend.app.database import Base
@@ -27,6 +36,8 @@ class Investigation(Base):
     confidence = Column(Float, nullable=True)
 
     summary = Column(Text, nullable=True)
+
+    is_demo = Column(Boolean, nullable=False, default=False, server_default="0")
 
     created_at = Column(
         DateTime(timezone=True),

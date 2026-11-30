@@ -168,11 +168,26 @@ textarea { resize: vertical; min-height: 145px; line-height: 1.55; }
   gap: 12px;
 }
 
-.history-title {
-  font-size: 11px;
-  overflow-wrap: anywhere;
+.history-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
 }
 
+.history-demo-badge {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: 20px;
+  color: var(--cyan);
+  background: #39d5e015;
+  border: 1px solid #39d5e040;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .7px;
+  flex-shrink: 0;
+}
 .history-risk {
   font-size: 8px;
   font-weight: 850;
@@ -449,4 +464,15 @@ textarea { resize: vertical; min-height: 145px; line-height: 1.55; }
     align-items: flex-start;
     gap: 9px;
   }
+}
+
+.report-link {
+  color: var(--cyan);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.report-link:hover {
+  text-decoration: underline;
 }

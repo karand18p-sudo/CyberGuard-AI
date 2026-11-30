@@ -22,8 +22,10 @@ def get_dashboard_summary(
 ):
     """Return organization-specific security dashboard statistics."""
 
+    # Only real investigations are included in dashboard metrics.
     investigations = db.query(Investigation).filter(
-        Investigation.org_id == org_id
+        Investigation.org_id == org_id,
+        Investigation.is_demo.is_(False),
     )
 
     # Investigation totals
@@ -37,7 +39,7 @@ def get_dashboard_summary(
         func.lower(Investigation.investigation_type) == "email"
     ).count()
 
-    # Risk distribution (case-insensitive)
+    # Risk distribution
     high_risk = investigations.filter(
         func.upper(Investigation.risk_level) == "HIGH"
     ).count()
@@ -67,26 +69,46 @@ def get_dashboard_summary(
         func.lower(Investigation.status) == "failed"
     ).count()
 
-    # Evidence and agent statistics
-    total_evidence = db.query(Evidence).filter(
-        Evidence.org_id == org_id
-    ).count()
+    # Evidence belonging only to real investigations
+    total_evidence = (
+        db.query(Evidence)
+        .join(
+            Investigation,
+            Investigation.id == Evidence.investigation_id,
+        )
+        .filter(
+            Evidence.org_id == org_id,
+            Investigation.org_id == org_id,
+            Investigation.is_demo.is_(False),
+        )
+        .count()
+    )
 
-    total_agent_runs = db.query(AgentRun).filter(
-        AgentRun.org_id == org_id
-    ).count()
+    # Agent runs belonging only to real investigations
+    agent_runs = (
+        db.query(AgentRun)
+        .join(
+            Investigation,
+            Investigation.id == AgentRun.investigation_id,
+        )
+        .filter(
+            AgentRun.org_id == org_id,
+            Investigation.org_id == org_id,
+            Investigation.is_demo.is_(False),
+        )
+    )
 
-    completed_agent_runs = db.query(AgentRun).filter(
-        AgentRun.org_id == org_id,
+    total_agent_runs = agent_runs.count()
+
+    completed_agent_runs = agent_runs.filter(
         func.lower(AgentRun.status) == "completed",
     ).count()
 
-    failed_agent_runs = db.query(AgentRun).filter(
-        AgentRun.org_id == org_id,
+    failed_agent_runs = agent_runs.filter(
         func.lower(AgentRun.status) == "failed",
     ).count()
 
-    # Five most recent investigations
+    # Five most recent real investigations
     recent_records = (
         investigations
         .order_by(
@@ -110,7 +132,7 @@ def get_dashboard_summary(
         for item in recent_records
     ]
 
-    # Five most recent agent activities
+    # Five most recent real agent activities
     recent_runs = (
         db.query(AgentRun, Investigation.title)
         .join(
@@ -120,6 +142,7 @@ def get_dashboard_summary(
         .filter(
             AgentRun.org_id == org_id,
             Investigation.org_id == org_id,
+            Investigation.is_demo.is_(False),
         )
         .order_by(
             AgentRun.created_at.desc(),

@@ -62,6 +62,7 @@ class InvestigationResponse(BaseModel):
     risk_score: float | None = None
     confidence: float | None = None
     summary: str | None = None
+    is_demo: bool = False
     created_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)

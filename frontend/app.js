@@ -37,8 +37,15 @@
   }
 
   async function api(path, options = {}) {
-    const response = await fetch(path, options);
+   let response;
 
+try {
+  response = await fetch(path, options);
+} catch {
+  throw new Error(
+    "Cannot connect to the CyberGuard AI server. Please check that the backend is running and try again."
+  );
+}
     let payload;
 
     try {
@@ -190,13 +197,26 @@
 
       const risk = String(item.risk_level || "pending").toLowerCase();
 
-      const riskBadge = node(
-        "span",
-        `history-risk ${risk}`,
-        risk.toUpperCase()
-      );
+     const riskBadge = node(
+  "span",
+  `history-risk ${risk}`,
+  risk.toUpperCase()
+);
 
-      top.append(title, riskBadge);
+const titleGroup = node("div", "history-title-group");
+titleGroup.append(title);
+
+if (item.is_demo) {
+  const demoBadge = node(
+    "span",
+    "history-demo-badge",
+    "DEMO"
+  );
+
+  titleGroup.append(demoBadge);
+}
+
+top.append(titleGroup, riskBadge);
 
       const details = node("div", "history-details");
 
@@ -774,6 +794,43 @@
       `Investigation ID: ${id}`
     );
 
+   const reportLink = $("reportLink");
+
+if (reportLink) {
+  reportLink.href = `${API}/${id}/report`;
+  reportLink.hidden = false;
+
+  reportLink.onclick = async (event) => {
+    event.preventDefault();
+
+    const reportWindow = window.open("about:blank", "_blank");
+
+    if (!reportWindow) {
+      showToast("Please allow pop-ups to open the report.");
+      return;
+    }
+
+    try {
+      const response = await fetch(reportLink.href, {
+        headers: headers()
+      });
+
+      if (!response.ok) {
+        throw new Error(`Report request failed: ${response.status}`);
+      }
+
+      const html = await response.text();
+
+      reportWindow.document.open();
+      reportWindow.document.write(html);
+      reportWindow.document.close();
+
+    } catch (error) {
+      reportWindow.close();
+      showToast(`Could not open report: ${error.message}`);
+    }
+  };
+}
     renderTimeline(
       timeline.agent_runs,
       timeline.tool_calls
