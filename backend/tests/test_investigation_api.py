@@ -320,3 +320,15 @@ def test_timeline_requires_organization_header(api_client):
     )
 
     assert response.status_code == 422
+
+def test_email_content_over_100000_characters_returns_422(api_client):
+    client = api_client["client"]
+    org_id = api_client["org_id"]
+
+    response = client.post(
+        "/api/investigations/email",
+        headers={"X-Org-ID": str(org_id)},
+        json={"raw_email": "A" * 100001},
+    )
+
+    assert response.status_code == 422
