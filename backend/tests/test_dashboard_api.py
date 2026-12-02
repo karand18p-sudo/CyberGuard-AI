@@ -1,4 +1,6 @@
 
+import pytest
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -10,15 +12,14 @@ from backend.app.models.org import Organization
 from backend.app.models.investigation import Investigation
 from backend.app.models.evidence import Evidence
 from backend.app.models.agent_run import AgentRun
+from backend.app.models.recommendation import Recommendation
+from backend.app.models.audit_log import AuditLog
 from main import app
 
 
 # --------------------------------------------------
 # TEST DATABASE FIXTURE
 # --------------------------------------------------
-
-import pytest
-
 
 @pytest.fixture
 def dashboard_client():
@@ -73,7 +74,7 @@ def dashboard_client():
 
 
 # --------------------------------------------------
-# TEST DATA HELPER
+# TEST DATA HELPERS
 # --------------------------------------------------
 
 def create_investigation(
@@ -98,6 +99,23 @@ def create_investigation(
     db.flush()
 
     return investigation
+
+
+def create_recommendation(db, org_id, investigation_id, title):
+    recommendation = Recommendation(
+        org_id=org_id,
+        investigation_id=investigation_id,
+        title=title,
+        description=f"Test description for {title}",
+        priority="medium",
+        status="pending",
+    )
+
+    db.add(recommendation)
+    db.commit()
+    db.refresh(recommendation)
+
+    return recommendation
 
 
 # --------------------------------------------------
@@ -182,7 +200,7 @@ def test_dashboard_statistics(dashboard_client):
         45,
     )
 
-    third = create_investigation(
+    create_investigation(
         db,
         org_id,
         "Low Risk URL",
@@ -192,7 +210,7 @@ def test_dashboard_statistics(dashboard_client):
         10,
     )
 
-    fourth = create_investigation(
+    create_investigation(
         db,
         org_id,
         "Unclassified Email",
@@ -345,3 +363,218 @@ def test_dashboard_requires_organization_header(dashboard_client):
     response = client.get("/api/dashboard/summary")
 
     assert response.status_code == 422
+
+
+# --------------------------------------------------
+# RECOMMENDATION LIST TEST
+# --------------------------------------------------
+
+def test_get_recommendations(dashboard_client):
+    client = dashboard_client["client"]
+    org_id = dashboard_client["org_id"]
+    other_org_id = dashboard_client["other_org_id"]
+    session_factory = dashboard_client["session_factory"]
+
+    db = session_factory()
+
+    investigation = create_investigation(
+        db,
+        org_id,
+        "Test Investigation",
+    )
+
+    other_investigation = create_investigation(
+        db,
+        other_org_id,
+        "Other Investigation",
+    )
+
+    first = create_recommendation(
+        db,
+        org_id,
+        investigation.id,
+        "Block suspicious URL",
+    )
+
+    first_id = first.id
+
+    create_recommendation(
+        db,
+        other_org_id,
+        other_investigation.id,
+        "Review suspicious email",
+    )
+
+    db.close()
+
+    response = client.get(
+        "/api/dashboard/recommendations",
+        headers={"X-Org-ID": str(org_id)},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["id"] == first_id
+    assert data[0]["title"] == "Block suspicious URL"
+    assert data[0]["status"] == "pending"
+    assert data[0]["title"] == "Block suspicious URL"
+    assert data[0]["status"] == "pending"
+
+
+# --------------------------------------------------
+# APPROVE RECOMMENDATION TEST
+# --------------------------------------------------
+
+def test_approve_recommendation_creates_audit_log(dashboard_client):
+    client = dashboard_client["client"]
+    org_id = dashboard_client["org_id"]
+    session_factory = dashboard_client["session_factory"]
+
+    db = session_factory()
+
+    investigation = create_investigation(
+        db,
+        org_id,
+        "Approval Test Investigation",
+    )
+
+    recommendation = create_recommendation(
+        db,
+        org_id,
+        investigation.id,
+        "Block phishing URL",
+    )
+
+    recommendation_id = recommendation.id
+    db.close()
+
+    response = client.post(
+        f"/api/dashboard/recommendations/{recommendation_id}/decision",
+        headers={"X-Org-ID": str(org_id)},
+        json={"decision": "approve"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["recommendation"]["status"] == "approved"
+
+    db = session_factory()
+
+    saved_recommendation = db.query(Recommendation).filter(
+        Recommendation.id == recommendation_id
+    ).first()
+
+    audit_log = db.query(AuditLog).filter(
+        AuditLog.org_id == org_id,
+        AuditLog.resource_id == str(recommendation_id),
+    ).first()
+
+    assert saved_recommendation.status == "approved"
+    assert audit_log is not None
+    assert audit_log.action == "recommendation.approved"
+
+    db.close()
+
+
+# --------------------------------------------------
+# REJECT RECOMMENDATION TEST
+# --------------------------------------------------
+
+def test_reject_recommendation_creates_audit_log(dashboard_client):
+    client = dashboard_client["client"]
+    org_id = dashboard_client["org_id"]
+    session_factory = dashboard_client["session_factory"]
+
+    db = session_factory()
+
+    investigation = create_investigation(
+        db,
+        org_id,
+        "Rejection Test Investigation",
+    )
+
+    recommendation = create_recommendation(
+        db,
+        org_id,
+        investigation.id,
+        "Delete suspicious attachment",
+    )
+
+    recommendation_id = recommendation.id
+    db.close()
+
+    response = client.post(
+        f"/api/dashboard/recommendations/{recommendation_id}/decision",
+        headers={"X-Org-ID": str(org_id)},
+        json={"decision": "reject"},
+    )
+
+    assert response.status_code == 200
+
+    assert response.json()["recommendation"]["status"] == "rejected"
+
+    db = session_factory()
+
+    saved_recommendation = db.query(Recommendation).filter(
+        Recommendation.id == recommendation_id
+    ).first()
+
+    audit_log = db.query(AuditLog).filter(
+        AuditLog.org_id == org_id,
+        AuditLog.resource_id == str(recommendation_id),
+    ).first()
+
+    assert saved_recommendation.status == "rejected"
+    assert audit_log is not None
+    assert audit_log.action == "recommendation.rejected"
+
+    db.close()
+
+
+# --------------------------------------------------
+# RECOMMENDATION ORGANIZATION ISOLATION TEST
+# --------------------------------------------------
+
+def test_recommendation_organization_isolation(dashboard_client):
+    client = dashboard_client["client"]
+    org_id = dashboard_client["org_id"]
+    other_org_id = dashboard_client["other_org_id"]
+    session_factory = dashboard_client["session_factory"]
+
+    db = session_factory()
+
+    other_investigation = create_investigation(
+        db,
+        other_org_id,
+        "Other Organization Investigation",
+    )
+
+    recommendation = create_recommendation(
+        db,
+        other_org_id,
+        other_investigation.id,
+        "Other organization's recommendation",
+    )
+
+    recommendation_id = recommendation.id
+    db.close()
+
+    response = client.post(
+        f"/api/dashboard/recommendations/{recommendation_id}/decision",
+        headers={"X-Org-ID": str(org_id)},
+        json={"decision": "approve"},
+    )
+
+    assert response.status_code == 404
+
+    response = client.get(
+        "/api/dashboard/recommendations",
+        headers={"X-Org-ID": str(org_id)},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []

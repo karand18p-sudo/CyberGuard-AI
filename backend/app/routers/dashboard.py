@@ -1,18 +1,29 @@
 
-from fastapi import APIRouter, Depends, Header
+import json
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.app.database import get_db
 from backend.app.models.agent_run import AgentRun
+from backend.app.models.audit_log import AuditLog
 from backend.app.models.evidence import Evidence
 from backend.app.models.investigation import Investigation
+from backend.app.models.recommendation import Recommendation
+from backend.app.schemas.recommendation import RecommendationResponse
 
 
 router = APIRouter(
     prefix="/api/dashboard",
     tags=["Dashboard"],
 )
+
+
+class RecommendationDecision(BaseModel):
+    decision: Literal["approve", "reject"]
 
 
 @router.get("/summary")
@@ -199,3 +210,124 @@ def get_dashboard_summary(
         "recent_investigations": recent_investigations,
         "recent_activity": recent_activity,
     }
+
+
+@router.get("/recommendations")
+def get_recommendations(
+    org_id: int = Header(..., alias="X-Org-ID", gt=0),
+    db: Session = Depends(get_db),
+):
+    """Return recommendations belonging to the organization."""
+
+    recommendations = (
+        db.query(Recommendation)
+        .filter(Recommendation.org_id == org_id)
+        .order_by(Recommendation.created_at.desc())
+        .all()
+    )
+
+    return [
+        RecommendationResponse.model_validate(item)
+        for item in recommendations
+    ]
+
+
+@router.post("/recommendations/{recommendation_id}/decision")
+def decide_recommendation(
+    recommendation_id: int,
+    payload: RecommendationDecision,
+    request: Request,
+    org_id: int = Header(..., alias="X-Org-ID", gt=0),
+    db: Session = Depends(get_db),
+):
+    """Approve or reject a pending recommendation and record the decision."""
+
+    recommendation = (
+        db.query(Recommendation)
+        .filter(
+            Recommendation.id == recommendation_id,
+            Recommendation.org_id == org_id,
+        )
+        .first()
+    )
+
+    if recommendation is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Recommendation not found",
+        )
+
+    if recommendation.status != "pending":
+        raise HTTPException(
+            status_code=409,
+            detail="Recommendation has already been reviewed",
+        )
+
+    recommendation.status = (
+        "approved" if payload.decision == "approve" else "rejected"
+    )
+
+    audit_log = AuditLog(
+        org_id=org_id,
+        user_id=None,
+        action=f"recommendation.{recommendation.status}",
+        resource_type="recommendation",
+        resource_id=str(recommendation.id),
+        details=json.dumps({
+            "decision": payload.decision,
+            "title": recommendation.title,
+            "investigation_id": recommendation.investigation_id,
+        }),
+        ip_address=request.client.host if request.client else None,
+    )
+
+    db.add(audit_log)
+
+    try:
+        db.commit()
+        db.refresh(recommendation)
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not save recommendation decision",
+        )
+
+    return {
+        "message": f"Recommendation {recommendation.status}",
+        "recommendation": RecommendationResponse.model_validate(
+            recommendation
+        ).model_dump(),
+    }
+
+
+@router.get("/audit-logs")
+def get_audit_logs(
+    org_id: int = Header(..., alias="X-Org-ID", gt=0),
+    db: Session = Depends(get_db),
+):
+    """Return audit logs belonging to the organization."""
+
+    logs = (
+        db.query(AuditLog)
+        .filter(AuditLog.org_id == org_id)
+        .order_by(
+            AuditLog.created_at.desc(),
+            AuditLog.id.desc(),
+        )
+        .all()
+    )
+
+    return [
+        {
+            "id": log.id,
+            "action": log.action,
+            "resource_type": log.resource_type,
+            "resource_id": log.resource_id,
+            "details": log.details,
+            "ip_address": log.ip_address,
+            "user_id": log.user_id,
+            "created_at": log.created_at,
+        }
+        for log in logs
+    ]
