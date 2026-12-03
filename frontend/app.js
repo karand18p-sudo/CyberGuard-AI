@@ -408,6 +408,8 @@ top.append(titleGroup, riskBadge);
         data.recent_activity || []
       );
 
+            await loadRecommendations();
+
       if (message) {
         message.textContent =
           `Dashboard updated for Organization #${data.organization_id}.`;
@@ -573,6 +575,162 @@ top.append(titleGroup, riskBadge);
       });
     }
   }
+
+
+  // -------------------------------
+  // SECURITY RECOMMENDATIONS
+  // -------------------------------
+
+  async function loadRecommendations() {
+    const message = $("recommendationMessage");
+    const container = $("recommendationsList");
+
+    if (!message || !container) return;
+
+    message.textContent = "Loading recommendations...";
+
+    try {
+      const recommendations = await api(
+        "/api/dashboard/recommendations",
+        { headers: headers() }
+      );
+
+      renderRecommendations(recommendations);
+
+      message.textContent =
+        `${recommendations.length} recommendation(s) found.`;
+
+    } catch (error) {
+      message.textContent =
+        `Could not load recommendations: ${error.message}`;
+    }
+  }
+
+  function renderRecommendations(recommendations) {
+    const container = $("recommendationsList");
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+    if (!recommendations.length) {
+      container.append(
+        node("p", "muted", "No security recommendations available.")
+      );
+      return;
+    }
+
+    recommendations.forEach((item) => {
+      const row = node("div", "recommendation-item");
+
+      const details = node("div", "recommendation-details");
+
+      const title = node(
+        "strong",
+        "",
+        item.title || `Recommendation #${item.id}`
+      );
+
+      const description = node(
+        "p",
+        "recommendation-description",
+        item.description || "No description available."
+      );
+
+      const metadata = node(
+        "small",
+        "",
+        `Investigation #${item.investigation_id} · Priority: ${String(item.priority || "medium").toUpperCase()}`
+      );
+
+      details.append(title, description, metadata);
+
+      const status = String(item.status || "unknown").toLowerCase();
+
+      const statusLabel = node(
+        "span",
+        `recommendation-status ${status}`,
+        status.toUpperCase()
+      );
+
+      row.append(details, statusLabel);
+
+      if (status === "pending") {
+        const actions = node("div", "recommendation-actions");
+
+        const approveButton = node(
+          "button",
+          "recommendation-button approve-button",
+          "Approve"
+        );
+
+        approveButton.type = "button";
+
+        approveButton.addEventListener("click", () => {
+          decideRecommendation(item.id, "approve", approveButton, actions);
+        });
+
+        const rejectButton = node(
+          "button",
+          "recommendation-button reject-button",
+          "Reject"
+        );
+
+        rejectButton.type = "button";
+
+        rejectButton.addEventListener("click", () => {
+          decideRecommendation(item.id, "reject", rejectButton, actions);
+        });
+
+        actions.append(approveButton, rejectButton);
+        row.append(actions);
+      }
+
+      container.append(row);
+    });
+  }
+
+  async function decideRecommendation(id, decision, clickedButton, actions) {
+    const message = $("recommendationMessage");
+
+    const buttons = actions.querySelectorAll("button");
+
+    buttons.forEach((button) => {
+      button.disabled = true;
+    });
+
+    clickedButton.textContent =
+      decision === "approve" ? "Approving..." : "Rejecting...";
+
+    try {
+      const result = await api(
+        `/api/dashboard/recommendations/${id}/decision`,
+        {
+          method: "POST",
+          headers: headers(true),
+          body: JSON.stringify({ decision })
+        }
+      );
+
+      message.textContent = result.message;
+
+      showToast(result.message);
+
+      await loadRecommendations();
+
+    } catch (error) {
+      message.textContent =
+        `Decision failed: ${error.message}`;
+
+      buttons.forEach((button) => {
+        button.disabled = false;
+      });
+
+      clickedButton.textContent =
+        decision === "approve" ? "Approve" : "Reject";
+    }
+  }
+
 
   if ($("refreshDashboard")) {
     $("refreshDashboard").addEventListener(

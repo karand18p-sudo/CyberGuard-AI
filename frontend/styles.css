@@ -476,3 +476,94 @@ textarea { resize: vertical; min-height: 145px; line-height: 1.55; }
 .report-link:hover {
   text-decoration: underline;
 }
+
+/* Security recommendations and approvals */
+
+.recommendation-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.recommendation-item:last-child {
+  border-bottom: 0;
+}
+
+.recommendation-details {
+  min-width: 0;
+}
+
+.recommendation-details strong {
+  display: block;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.recommendation-description {
+  margin: 7px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.recommendation-details small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.recommendation-status {
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 700;
+  background: var(--line);
+  color: var(--text);
+}
+
+.recommendation-status.approved {
+  color: var(--green);
+}
+
+.recommendation-status.rejected {
+  color: var(--red);
+}
+
+.recommendation-status.pending {
+  color: var(--blue);
+}
+
+.recommendation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.recommendation-button {
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.approve-button {
+  background: var(--blue);
+  color: white;
+}
+
+.reject-button {
+  background: transparent;
+  color: var(--red);
+}
+
+.recommendation-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
