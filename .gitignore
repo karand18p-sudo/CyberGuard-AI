@@ -30,3 +30,6 @@ Thumbs.db
 # Private and downloaded datasets
 /test-data/emails/*.csv
 /test-data/urls/Phishing.csv
+
+# Local screen recording helper
+work/
